@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class PhysicsTest : MonoBehaviour
 {
@@ -19,11 +20,16 @@ public class PhysicsTest : MonoBehaviour
         {
             rb.bodyType = RigidbodyType2D.Static;
         }
+        //rb.AddForceAtPosition(new Vector3(0, 1000, 0), transform.position + new Vector3(0, -1, 0));
     }
 
     // Update is called once per frame
     void Update()
     {
-        
+        if (Keyboard.current.bKey.wasPressedThisFrame)
+        {
+            //rb.AddForceAtPosition(new Vector3(0, 1000, 0), transform.position);
+            rb.AddRelativeForce(new Vector3(0, 1000, 0));
+        }
     }
 }
