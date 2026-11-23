@@ -22,6 +22,9 @@ public class PlayerVisuals : MonoBehaviour
             case PlayerController.FacingDirection.right:
                 bodyRenderer.flipX = false;
                 break;
+            case PlayerController.FacingDirection.neutral:
+                bodyRenderer.flipX = bodyRenderer.flipX;
+                break;
         }
     }
 }

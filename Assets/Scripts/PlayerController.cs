@@ -4,10 +4,10 @@ using UnityEngine.InputSystem;
 public class PlayerController : MonoBehaviour
 {
     private Rigidbody2D rb;
-
+    public float acceleration;
     public enum FacingDirection
     {
-        left, right
+        left, right, neutral
     }
 
     void Start()
@@ -18,13 +18,13 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        
+
         Vector2 playerInput = new Vector2(0, 0);
         if (Keyboard.current.aKey.isPressed) {
-            playerInput.x -= 2;
+            playerInput.x -= acceleration;
         }
-        if (Keyboard.current.dKey.isPressed) { 
-            playerInput.x += 2;
+        if (Keyboard.current.dKey.isPressed) {
+            playerInput.x += acceleration;
         }
 
         // The input from the player needs to be determined and
@@ -41,7 +41,14 @@ public class PlayerController : MonoBehaviour
 
     public bool IsWalking()
     {
-        return false;
+        if (Keyboard.current.aKey.isPressed || Keyboard.current.dKey.isPressed)
+        {
+            return true;
+        }
+        else
+        {
+            return false;
+        }
     }
     public bool IsGrounded()
     {
@@ -50,6 +57,14 @@ public class PlayerController : MonoBehaviour
 
     public FacingDirection GetFacingDirection()
     {
-        return FacingDirection.left;
+        if (Keyboard.current.aKey.wasPressedThisFrame)
+        {
+            return FacingDirection.left;
+        }
+        if (Keyboard.current.dKey.wasPressedThisFrame)
+        {
+            return FacingDirection.right;
+        }
+        return FacingDirection.neutral;
     }
 }
