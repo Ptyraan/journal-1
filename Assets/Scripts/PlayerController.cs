@@ -5,6 +5,11 @@ public class PlayerController : MonoBehaviour
 {
     private Rigidbody2D rb;
     public float acceleration;
+    public float apexHeight;
+    public float apexTime;
+    public float apex;
+    public float jumpForce;
+    public float groundY;
     public enum FacingDirection
     {
         left, right, neutral
@@ -14,6 +19,8 @@ public class PlayerController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         rb.constraints = RigidbodyConstraints2D.FreezeRotation;
+        rb.gravityScale = 1;
+
     }
 
     void Update()
@@ -21,17 +28,62 @@ public class PlayerController : MonoBehaviour
 
         Vector2 playerInput = new Vector2(0, 0);
         if (Keyboard.current.aKey.isPressed) {
-            playerInput.x -= acceleration;
+            if (rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f)
+            {
+                playerInput.x -= acceleration;
+            }
+            else
+            {
+                playerInput.x -= acceleration / 5;
+            }
         }
         if (Keyboard.current.dKey.isPressed) {
-            playerInput.x += acceleration;
+            if (rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f)
+            {
+                playerInput.x += acceleration;
+            }
+            else
+            {
+                playerInput.x += acceleration / 5;
+            }
+        }
+        if (rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f)
+        {
+            groundY = transform.position.y;
+            if (Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
+            {
+                apex = -1;
+                rb.gravityScale = 0;
+                rb.AddForceAtPosition(new Vector2(0, jumpForce), transform.position);
+            }
+        }
+        
+        if (transform.position.y > groundY + apexHeight && rb.linearVelocity.y > 0)
+        {
+            apex = 0;
+            Vector2 v = rb.linearVelocity;
+            v.y = 0;
+            rb.linearVelocity = v;
         }
 
-        // The input from the player needs to be determined and
-        // then passed in the to the MovementUpdate which should
-        // manage the actual movement of the character.
+        if (apex < apexTime && apex != -1)
+        {
+            apex += Time.deltaTime;
+        }
+        else if (apex != -1)
+        {
+            rb.gravityScale = 1;
+        }
+        else if (apex == -1 && rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f)
+        {
+            apex = 0;
+        }
 
-        MovementUpdate(playerInput);
+            // The input from the player needs to be determined and
+            // then passed in the to the MovementUpdate which should
+            // manage the actual movement of the character.
+
+            MovementUpdate(playerInput);
     }
 
     private void MovementUpdate(Vector2 playerInput)
