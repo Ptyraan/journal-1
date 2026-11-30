@@ -10,6 +10,7 @@ public class PlayerController : MonoBehaviour
     public float apex;
     public float jumpForce;
     public float groundY;
+    public Vector2 tVelocity;
     public enum FacingDirection
     {
         left, right, neutral
@@ -84,6 +85,25 @@ public class PlayerController : MonoBehaviour
             // manage the actual movement of the character.
 
             MovementUpdate(playerInput);
+
+        if (rb.linearVelocity.y < -tVelocity.y)
+        {
+            Vector2 v = rb.linearVelocity;
+            v.y = -tVelocity.y;
+            rb.linearVelocity = v;
+        }
+        if (rb.linearVelocity.x < -tVelocity.x)
+        {
+            Vector2 v = rb.linearVelocity;
+            v.x = -tVelocity.x;
+            rb.linearVelocity = v;
+        }
+        if (rb.linearVelocity.x > tVelocity.x)
+        {
+            Vector2 v = rb.linearVelocity;
+            v.x = tVelocity.x;
+            rb.linearVelocity = v;
+        }
     }
 
     private void MovementUpdate(Vector2 playerInput)
