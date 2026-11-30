@@ -7,10 +7,13 @@ public class PlayerController : MonoBehaviour
     public float acceleration;
     public float apexHeight;
     public float apexTime;
-    public float apex;
+    private float apex;
     public float jumpForce;
     public float groundY;
     public Vector2 tVelocity;
+    public float coyoteTime;
+    private float coyote;
+    private float lastVelocity;
     public enum FacingDirection
     {
         left, right, neutral
@@ -21,7 +24,7 @@ public class PlayerController : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         rb.constraints = RigidbodyConstraints2D.FreezeRotation;
         rb.gravityScale = 1;
-
+        lastVelocity = 0;
     }
 
     void Update()
@@ -48,17 +51,24 @@ public class PlayerController : MonoBehaviour
                 playerInput.x += acceleration / 5;
             }
         }
-        if (rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f)
+        if ((rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f) || coyote > 0)
         {
-            groundY = transform.position.y;
             if (Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
             {
                 apex = -1;
                 rb.gravityScale = 0;
+                Vector2 v = rb.linearVelocity;
+                v.y = 0;
+                rb.linearVelocity = v;
                 rb.AddForceAtPosition(new Vector2(0, jumpForce), transform.position);
             }
         }
-        
+        if ((rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f) && apex > apexTime)
+        {
+            groundY = transform.position.y;
+
+        }
+
         if (transform.position.y > groundY + apexHeight && rb.linearVelocity.y > 0)
         {
             apex = 0;
@@ -80,11 +90,27 @@ public class PlayerController : MonoBehaviour
             apex = 0;
         }
 
-            // The input from the player needs to be determined and
-            // then passed in the to the MovementUpdate which should
-            // manage the actual movement of the character.
+        if (coyote > 0)
+        {
+            coyote -= Time.deltaTime;
+        }
+        else
+        {
+            coyote = 0;
+        }
 
-            MovementUpdate(playerInput);
+        if (lastVelocity < 0.0001f && lastVelocity > -0.0001f && rb.linearVelocity.y < -0.0001f && transform.position.y < groundY)
+        {
+            coyote = coyoteTime;
+        }
+        lastVelocity = rb.linearVelocity.y;
+
+
+        // The input from the player needs to be determined and
+        // then passed in the to the MovementUpdate which should
+        // manage the actual movement of the character.
+
+        MovementUpdate(playerInput);
 
         if (rb.linearVelocity.y < -tVelocity.y)
         {
