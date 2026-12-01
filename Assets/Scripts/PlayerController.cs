@@ -7,7 +7,7 @@ public class PlayerController : MonoBehaviour
     public float acceleration;
     public float apexHeight;
     public float apexTime;
-    private float apex;
+    public float apex;
     public float jumpForce;
     public float groundY;
     public Vector2 tVelocity;
