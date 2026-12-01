@@ -150,7 +150,7 @@ public class PlayerController : MonoBehaviour
     }
     public bool IsGrounded()
     {
-        return false;
+        return (rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f && apex > apexTime);
     }
 
     public FacingDirection GetFacingDirection()
