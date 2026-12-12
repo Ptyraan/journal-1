@@ -14,7 +14,18 @@ public class PlayerController : MonoBehaviour
     public float coyoteTime;
     private float coyote;
     private float lastVelocity;
+
     public int doubleJump;
+    public Vector2 dashRange;
+    public bool dash;
+    public float dashPower;
+    public Vector2 dashForce;
+    public Vector2 destination;
+    public Vector2 lastPosition;
+    public GameObject preview;
+    public int dashCount;
+    
+    public Vector2 mousePos;
     public enum FacingDirection
     {
         left, right, neutral
@@ -56,7 +67,7 @@ public class PlayerController : MonoBehaviour
             coyote > 0 || // has coyote time
             doubleJump > 0) // has at least one double jump left
         {
-            if (Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
+            if ((Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame) && !Mouse.current.rightButton.isPressed)
             {
                 if (!IsGrounded() && coyote <= 0) // detect if double jump charge need to be used
                 {
@@ -74,9 +85,9 @@ public class PlayerController : MonoBehaviour
         }
 
             // Case 1: Reached apex of the jump                                       
-        if (transform.position.y > groundY + apexHeight && rb.linearVelocity.y > 0 ||
+        if ((transform.position.y > groundY + apexHeight && rb.linearVelocity.y > 0 && !dash) ||
             // Case 2: Hit your head against a roof
-            (rb.linearVelocity.y == 0 && transform.position.y > groundY && apex == -1))
+            (rb.linearVelocity.y == 0 && transform.position.y > groundY && apex == -1 && !dash))
         {
             apex = 0; // apex count up and when apex == apexTime gravity will be renabled
             Vector2 v = rb.linearVelocity;
@@ -92,16 +103,17 @@ public class PlayerController : MonoBehaviour
         {
             groundY = transform.position.y;
             doubleJump = 1;
-
+            dashCount = 1;
         }
 
         if (apex < apexTime && apex != -1)
         {
             apex += Time.deltaTime;
         }
-        else if (apex >= apexTime)
+        else if (apex > apexTime)
         {
             rb.gravityScale = 1;
+            apex = apexTime;
         }
         
         if (coyote > 0)
@@ -124,21 +136,78 @@ public class PlayerController : MonoBehaviour
         // then passed in the to the MovementUpdate which should
         // manage the actual movement of the character.
 
-        MovementUpdate(playerInput);
+        // Dash
+        mousePos = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
 
-        if (rb.linearVelocity.y < -tVelocity.y)
+        if (dash) 
+        {
+            if (rb.IsTouchingLayers())
+            {
+                lastPosition = new Vector2(-1000, -1000);
+                rb.linearVelocity = new Vector2(0, 0);
+                rb.gravityScale = 1;
+                dash = false;
+
+            }
+            if (lastPosition != new Vector2(-1000, -1000))
+            {
+                if (Vector2.Distance(transform.position, destination) > Vector2.Distance(lastPosition, destination))
+                {
+                    lastPosition = new Vector2(-1000, -1000);
+                    rb.linearVelocity = new Vector2(0, 0);
+                    rb.gravityScale = 1;
+                    dash = false;
+
+                }
+            }
+            if (dash)
+            {
+                lastPosition = transform.position;
+            }
+        }
+        else if (Mouse.current.rightButton.isPressed && dashCount > 0 && !IsGrounded())
+        {
+            rb.linearVelocity = new Vector2(0, 0);
+            preview.SetActive(true);
+            rb.gravityScale = 0;
+            dashForce = new Vector2(mousePos.x - transform.position.x, mousePos.y - transform.position.y);
+            dashForce.Normalize();
+            destination = new Vector2(dashForce.x * dashRange.x, dashForce.y * dashRange.y);
+            destination /= Mathf.Sqrt(Mathf.Pow(destination.x / dashRange.x, 2) + Mathf.Pow(destination.y / dashRange.y, 2));
+            destination.x += transform.position.x;
+            destination.y += transform.position.y;
+            dashForce = new Vector2(destination.x - transform.position.x, destination.y - transform.position.y);
+            dashForce.Normalize();
+            dashForce = dashForce * dashPower;
+            preview.transform.position = destination;
+        }
+        else if (Mouse.current.rightButton.wasReleasedThisFrame && dashCount > 0 && !IsGrounded())
+        {
+            dash = true;
+            preview.SetActive(false);
+            rb.AddForceAtPosition(dashForce, transform.position);
+            rb.gravityScale = 0;
+            dashCount--;
+
+        }
+        else if (!dash)
+        {
+            MovementUpdate(playerInput);
+        }
+
+        if (rb.linearVelocity.y < -tVelocity.y && !dash)
         {
             Vector2 v = rb.linearVelocity;
             v.y = -tVelocity.y;
             rb.linearVelocity = v;
         }
-        if (rb.linearVelocity.x < -tVelocity.x)
+        if (rb.linearVelocity.x < -tVelocity.x && !dash)
         {
             Vector2 v = rb.linearVelocity;
             v.x = -tVelocity.x;
             rb.linearVelocity = v;
         }
-        if (rb.linearVelocity.x > tVelocity.x)
+        if (rb.linearVelocity.x > tVelocity.x && !dash)
         {
             Vector2 v = rb.linearVelocity;
             v.x = tVelocity.x;
