@@ -32,7 +32,7 @@ public class PlayerController : MonoBehaviour
 
         Vector2 playerInput = new Vector2(0, 0);
         if (Keyboard.current.aKey.isPressed) {
-            if (rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f)
+            if (IsGrounded())
             {
                 playerInput.x -= acceleration;
             }
@@ -42,7 +42,7 @@ public class PlayerController : MonoBehaviour
             }
         }
         if (Keyboard.current.dKey.isPressed) {
-            if (rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f)
+            if (IsGrounded())
             {
                 playerInput.x += acceleration;
             }
@@ -51,7 +51,7 @@ public class PlayerController : MonoBehaviour
                 playerInput.x += acceleration / 5;
             }
         }
-        if ((rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f) || coyote > 0)
+        if (IsGrounded() || coyote > 0)
         {
             if (Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
             {
@@ -63,31 +63,36 @@ public class PlayerController : MonoBehaviour
                 rb.AddForceAtPosition(new Vector2(0, jumpForce), transform.position);
             }
         }
-        if ((rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f) && apex > apexTime)
-        {
-            groundY = transform.position.y;
+        
 
-        }
-
-        if (transform.position.y > groundY + apexHeight && rb.linearVelocity.y > 0)
+        if (transform.position.y > groundY + apexHeight && rb.linearVelocity.y > 0 || (rb.linearVelocity.y == 0 && transform.position.y > groundY && apex == -1))
         {
             apex = 0;
             Vector2 v = rb.linearVelocity;
             v.y = 0;
             rb.linearVelocity = v;
         }
+        if (rb.linearVelocity.y == 0 && transform.position.y > groundY && apex == -1)
+        {
+            //apex = 0;
+        }
+        if (IsGrounded() && rb.gravityScale != 0)
+        {
+            groundY = transform.position.y;
+
+        }
 
         if (apex < apexTime && apex != -1)
         {
             apex += Time.deltaTime;
         }
-        else if (apex != -1)
+        else if (apex >= apexTime)
         {
             rb.gravityScale = 1;
         }
-        else if (apex == -1 && rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f)
+        else if (apex == -1 && IsGrounded())
         {
-            apex = 0;
+            //apex = 0;
         }
 
         if (coyote > 0)
@@ -150,7 +155,7 @@ public class PlayerController : MonoBehaviour
     }
     public bool IsGrounded()
     {
-        return (rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f && apex > apexTime);
+        return (rb.linearVelocity.y < 0.0001f && rb.linearVelocity.y > -0.0001f && rb.IsTouchingLayers());
     }
 
     public FacingDirection GetFacingDirection()
