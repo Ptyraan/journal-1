@@ -14,6 +14,7 @@ public class PlayerController : MonoBehaviour
     public float coyoteTime;
     private float coyote;
     private float lastVelocity;
+    public int doubleJump;
     public enum FacingDirection
     {
         left, right, neutral
@@ -51,10 +52,18 @@ public class PlayerController : MonoBehaviour
                 playerInput.x += acceleration / 5;
             }
         }
-        if (IsGrounded() || coyote > 0)
+        if (IsGrounded() || // on the ground
+            coyote > 0 || // has coyote time
+            doubleJump > 0) // has at least one double jump left
         {
             if (Keyboard.current.wKey.wasPressedThisFrame || Keyboard.current.spaceKey.wasPressedThisFrame)
             {
+                if (!IsGrounded() && coyote <= 0) // detect if double jump charge need to be used
+                {
+                    doubleJump--; // consume one charge of double jump
+                    groundY = transform.position.y; // set new ground value to get a new apex height
+                }
+                // activate jump
                 apex = -1;
                 rb.gravityScale = 0;
                 Vector2 v = rb.linearVelocity;
@@ -63,15 +72,18 @@ public class PlayerController : MonoBehaviour
                 rb.AddForceAtPosition(new Vector2(0, jumpForce), transform.position);
             }
         }
-        
 
-        if (transform.position.y > groundY + apexHeight && rb.linearVelocity.y > 0 || (rb.linearVelocity.y == 0 && transform.position.y > groundY && apex == -1))
+            // Case 1: Reached apex of the jump                                       
+        if (transform.position.y > groundY + apexHeight && rb.linearVelocity.y > 0 ||
+            // Case 2: Hit your head against a roof
+            (rb.linearVelocity.y == 0 && transform.position.y > groundY && apex == -1))
         {
-            apex = 0;
+            apex = 0; // apex count up and when apex == apexTime gravity will be renabled
             Vector2 v = rb.linearVelocity;
             v.y = 0;
             rb.linearVelocity = v;
         }
+
         if (rb.linearVelocity.y == 0 && transform.position.y > groundY && apex == -1)
         {
             //apex = 0;
@@ -79,6 +91,7 @@ public class PlayerController : MonoBehaviour
         if (IsGrounded() && rb.gravityScale != 0)
         {
             groundY = transform.position.y;
+            doubleJump = 1;
 
         }
 
@@ -90,11 +103,7 @@ public class PlayerController : MonoBehaviour
         {
             rb.gravityScale = 1;
         }
-        else if (apex == -1 && IsGrounded())
-        {
-            //apex = 0;
-        }
-
+        
         if (coyote > 0)
         {
             coyote -= Time.deltaTime;
